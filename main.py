@@ -8,11 +8,9 @@ def user_interaction() -> None:
     """Функция для взаимодействия с пользователем через консоль."""
     print("=== Добро пожаловать в систему мониторинга авиарейсов ===")
 
-    # Инициализируем коннекторы
     api = AeroplanesAPI()
     json_saver = JSONSaver()
 
-    # 1. Запрос страны для поиска самолётов в её воздушном пространстве
     country_query = input("Введите название страны для поиска самолетов (на английском, например, Canada): ").strip()
     if not country_query:
         print("Название страны не может быть пустым. Выход из программы.")
@@ -29,16 +27,15 @@ def user_interaction() -> None:
         print(f"В данный момент в воздушном пространстве страны {country_query} нет активных самолетов.")
         return
 
-    # 2. Преобразуем сырой JSON-ответ в список красивых объектов Aeroplane
     aeroplanes = Aeroplane.cast_to_object_list(raw_states)
     print(f"Успешно обнаружено самолетов: {len(aeroplanes)}")
 
-    # Сохраняем все найденные самолёты в наш JSON-файл
+    json_saver.clear_file()
+
     for plane in aeroplanes:
         json_saver.add_aeroplane(plane)
     print("Данные успешно синхронизированы с локальным файлом aeroplanes.json.")
 
-    # 3. Получение ТОП-N самолётов по высоте полета (сортировка DESC)
     while True:
         try:
             top_n_input = input("\nВведите количество самолетов для вывода в ТОП по высоте (N): ").strip()
@@ -50,8 +47,6 @@ def user_interaction() -> None:
         except ValueError:
             print("Ошибка: Введите корректное целое число.")
 
-    # Сортируем по убыванию высоты (DESC) через встроенную сортировку Python,
-    # которая под капотом использует наш магический метод __lt__
     sorted_by_altitude = sorted(aeroplanes, reverse=True)
     top_aeroplanes = sorted_by_altitude[:top_n]
 
@@ -59,11 +54,16 @@ def user_interaction() -> None:
     for index, plane in enumerate(top_aeroplanes, start=1):
         print(f"{index}. {plane}")
 
-    # 4. Фильтрация по стране регистрации (из уже полученных данных)
+    if len(top_aeroplanes) >= 2:
+        print("\n--- ДИНАМИЧЕСКОЕ СРАВНЕНИЕ ЛИДЕРОВ ТОПА ---")
+        plane1 = top_aeroplanes[0]
+        plane2 = top_aeroplanes[1]
+        print(plane1.compare_by_altitude(plane2))
+        print(plane1.compare_by_velocity(plane2))
+
     filter_country = input(
         "\nВведите страну регистрации для фильтрации полученных самолетов (например, United States): ").strip()
     if filter_country:
-        # Используем критерии для поиска в файле, как просило ТЗ (Шаг 3)
         search_criteria = {"origin_country": filter_country}
         filtered_dicts = json_saver.get_aeroplanes_by_criteria(search_criteria)
 

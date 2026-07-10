@@ -27,14 +27,17 @@ class BaseSaver(ABC):
         """Заглушка для будущего подключения к базе данных."""
         pass
 
+    @abstractmethod
+    def clear_file(self) -> None:
+        """Очищает хранилище от старых данных."""
+        pass
+
 
 class JSONSaver(BaseSaver):
     """Класс для сохранения и управления информацией о самолетах в JSON-файле."""
 
     def __init__(self, file_name: str = "aeroplanes.json") -> None:
-        # Указываем путь к файлу в папке data вашего проекта
         self.file_path = Path(__file__).parent.parent / "data" / file_name
-        # Инициализируем файл, если его еще не существует
         if not self.file_path.exists():
             self._save_to_file([])
 
@@ -58,7 +61,6 @@ class JSONSaver(BaseSaver):
 
         data = self._read_file()
 
-        # Создаем структуру словаря для JSON
         aeroplane_dict = {
             "callsign": aeroplane.callsign,
             "origin_country": aeroplane.origin_country,
@@ -66,7 +68,6 @@ class JSONSaver(BaseSaver):
             "baro_altitude": aeroplane.baro_altitude,
         }
 
-        # Проверяем по позывному, чтобы не дублировать один и тот же самолет
         if not any(item["callsign"] == aeroplane.callsign for item in data):
             data.append(aeroplane_dict)
             self._save_to_file(data)
@@ -81,8 +82,11 @@ class JSONSaver(BaseSaver):
         for item in data:
             match = True
             for key, value in criteria.items():
-                # Приводим к нижнему регистру для гибкого поиска по строкам
-                if str(item.get(key)).lower() != str(value).lower():
+                current_value = item.get(key)
+                if current_value is None:
+                    current_value = ""
+
+                if str(current_value).lower() != str(value).lower():
                     match = False
                     break
             if match:
@@ -96,7 +100,6 @@ class JSONSaver(BaseSaver):
             raise TypeError("Можно удалять только объекты класса Aeroplane")
 
         data = self._read_file()
-        # Фильтруем список, исключая удаляемый самолет
         updated_data = [item for item in data if item["callsign"] != aeroplane.callsign]
 
         if len(data) != len(updated_data):
@@ -105,3 +108,7 @@ class JSONSaver(BaseSaver):
     def connect_to_db(self) -> None:
         """Заглушка метода подключения к БД."""
         pass
+
+    def clear_file(self) -> None:
+        """Публичный метод для полной очистки JSON-файла."""
+        self._save_to_file([])

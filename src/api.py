@@ -20,7 +20,6 @@ class AeroplanesAPI(BaseAPI):
 
     def get_aeroplanes(self, country: str) -> list | None:
         """Подключается к API, получает координаты страны и список самолетов."""
-        # 1. Получаем географические координаты страны из OpenStreetMap
         headers_nominatim = {
             'User-Agent': 'aeroplane-tracking-app/1.0',
         }
@@ -49,7 +48,6 @@ class AeroplanesAPI(BaseAPI):
                 print(f"Ошибка: Не удалось получить границы координат для страны {country}.")
                 return None
 
-            # 2. Делаем запрос к OpenSky Network по полученным координатам
             params_opensky = {
                 'lamin': geo_coordinates[0],
                 'lamax': geo_coordinates[1],
@@ -65,7 +63,6 @@ class AeroplanesAPI(BaseAPI):
             response_opensky.raise_for_status()
             opensky_data = response_opensky.json()
 
-            # Возвращаем только сырой список состояний самолетов (массив states)
             return opensky_data.get('states', [])
 
         except requests.exceptions.RequestException as e:

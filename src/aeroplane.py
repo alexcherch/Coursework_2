@@ -5,13 +5,11 @@ class Aeroplane:
     """Класс, представляющий самолет, с поддержкой инкапсуляции и валидации."""
 
     def __init__(self, callsign: str, origin_country: str, velocity: float, baro_altitude: float) -> None:
-        # Валидация данных при инициализации
         if not isinstance(callsign, str) or not callsign.strip():
             raise ValueError("Позывной самолета должен быть непустой строкой")
         if not isinstance(origin_country, str) or not origin_country.strip():
             raise ValueError("Страна регистрации должна быть непустой строкой")
 
-        # Скорость и высота могут быть None, если датчики самолета их не передали
         self.__callsign = callsign.strip()
         self.__origin_country = origin_country.strip()
         self.__velocity = float(velocity) if velocity is not None else 0.0
@@ -24,7 +22,6 @@ class Aeroplane:
             f"Скорость: {self.velocity} м/с | Высота: {self.baro_altitude} м"
         )
 
-    # Геттеры для инкапсулированных атрибутов
     @property
     def callsign(self) -> str:
         return self.__callsign
@@ -41,7 +38,6 @@ class Aeroplane:
     def baro_altitude(self) -> float:
         return self.__baro_altitude
 
-    # Магические методы сравнения по высоте (базовое сравнение через операторы < и ==)
     def __lt__(self, other: Aeroplane) -> bool:
         if not isinstance(other, Aeroplane):
             return NotImplemented
@@ -52,7 +48,6 @@ class Aeroplane:
             return NotImplemented
         return self.baro_altitude == other.baro_altitude
 
-    # Именованные методы для кастомного сравнения по скорости и высоте
     def compare_by_velocity(self, other: Aeroplane) -> str:
         """Сравнивает два самолета по скорости полета."""
         if self.velocity > other.velocity:
@@ -99,7 +94,6 @@ class Aeroplane:
                 )
                 aeroplanes_list.append(aeroplane)
             except (IndexError, ValueError, TypeError):
-                # Если какая-то строка повреждена, пропускаем её, чтобы программа не падала
                 continue
 
         return aeroplanes_list
