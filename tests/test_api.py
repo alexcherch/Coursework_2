@@ -1,5 +1,7 @@
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
+
 import requests
+
 from src.api import AeroplanesAPI
 
 
@@ -13,8 +15,25 @@ def test_get_aeroplanes_success() -> None:
     mock_response_opensky = MagicMock()
     mock_response_opensky.json.return_value = {
         "states": [
-            ["44032a", "AFL123  ", "Russia", 1720104000, 1720104000, 37.5, 55.7, 210.5, False, 215.3, 180.0, 9100.0,
-             None, 9150.0, "1234", False, 0]
+            [
+                "44032a",
+                "AFL123  ",
+                "Russia",
+                1720104000,
+                1720104000,
+                37.5,
+                55.7,
+                210.5,
+                False,
+                215.3,
+                180.0,
+                9100.0,
+                None,
+                9150.0,
+                "1234",
+                False,
+                0,
+            ]
         ]
     }
 

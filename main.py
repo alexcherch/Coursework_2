@@ -1,6 +1,7 @@
 import sys
-from src.api import AeroplanesAPI
+
 from src.aeroplane import Aeroplane
+from src.api import AeroplanesAPI
 from src.saver import JSONSaver
 
 
@@ -62,7 +63,8 @@ def user_interaction() -> None:
         print(plane1.compare_by_velocity(plane2))
 
     filter_country = input(
-        "\nВведите страну регистрации для фильтрации полученных самолетов (например, United States): ").strip()
+        "\nВведите страну регистрации для фильтрации полученных самолетов (например, United States): "
+    ).strip()
     if filter_country:
         search_criteria = {"origin_country": filter_country}
         filtered_dicts = json_saver.get_aeroplanes_by_criteria(search_criteria)

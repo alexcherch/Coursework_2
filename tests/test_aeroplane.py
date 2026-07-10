@@ -1,4 +1,5 @@
 import pytest
+
 from src.aeroplane import Aeroplane
 
 
@@ -42,8 +43,25 @@ def test_aeroplane_comparisons() -> None:
 def test_cast_to_object_list() -> None:
     """Тест класс-метода конвертации сырых данных API в объекты."""
     raw_data = [
-        ["44032a", "AFL123  ", "Russian Federation", 1720104000, 1720104000, 37.5, 55.7, 210.5, False, 215.3, 180.0,
-         9100.0, None, 9150.0, "1234", False, 0],
+        [
+            "44032a",
+            "AFL123  ",
+            "Russian Federation",
+            1720104000,
+            1720104000,
+            37.5,
+            55.7,
+            210.5,
+            False,
+            215.3,
+            180.0,
+            9100.0,
+            None,
+            9150.0,
+            "1234",
+            False,
+            0,
+        ],
     ]
     objects = Aeroplane.cast_to_object_list(raw_data)
     assert len(objects) == 1

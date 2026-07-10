@@ -1,5 +1,7 @@
-import pytest
 from pathlib import Path
+
+import pytest
+
 from src.aeroplane import Aeroplane
 from src.saver import JSONSaver
 

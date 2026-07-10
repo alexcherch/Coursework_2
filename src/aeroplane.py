@@ -67,7 +67,7 @@ class Aeroplane:
     @classmethod
     def cast_to_object_list(cls, raw_states: list | None) -> list[Aeroplane]:
         """Преобразует сырой список состояний от API в список объектов Aeroplane."""
-        aeroplanes_list = []
+        aeroplanes_list: list[Aeroplane] = []
         if not raw_states:
             return aeroplanes_list
 
@@ -87,10 +87,7 @@ class Aeroplane:
                 baro_altitude = state[7]
 
                 aeroplane = cls(
-                    callsign=callsign,
-                    origin_country=origin_country,
-                    velocity=velocity,
-                    baro_altitude=baro_altitude
+                    callsign=callsign, origin_country=origin_country, velocity=velocity, baro_altitude=baro_altitude
                 )
                 aeroplanes_list.append(aeroplane)
             except (IndexError, ValueError, TypeError):
