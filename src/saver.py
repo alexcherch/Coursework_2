@@ -39,6 +39,7 @@ class JSONSaver(BaseSaver):
 
     def __init__(self, file_name: str = "aeroplanes.json") -> None:
         self.file_path = Path(__file__).parent.parent / "data" / file_name
+        self.file_path.parent.mkdir(parents=True, exist_ok=True)
         if not self.file_path.exists():
             self._save_to_file([])
 

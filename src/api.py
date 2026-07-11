@@ -47,10 +47,10 @@ class AeroplanesAPI(BaseAPI):
                 return None
 
             params_opensky = {
-                'lamin': str(geo_coordinates[0]),
-                'lamax': str(geo_coordinates[1]),
-                'lomin': str(geo_coordinates[2]),
-                'lomax': str(geo_coordinates[3]),
+                "lamin": str(geo_coordinates[0]),
+                "lamax": str(geo_coordinates[1]),
+                "lomin": str(geo_coordinates[2]),
+                "lomax": str(geo_coordinates[3]),
             }
 
             response_opensky = requests.get(url=self.opensky_url, params=params_opensky, timeout=15)
