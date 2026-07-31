@@ -1,4 +1,5 @@
 import psycopg2
+
 from src.aeroplane import Aeroplane
 from src.saver import BaseSaver
 
@@ -56,14 +57,18 @@ class DBSaver(BaseSaver):
         query = """
         INSERT INTO countries (country_name, lamin, lamax, lomin, lomax)
         VALUES (%s, %s, %s, %s, %s)
-        ON CONFLICT (country_name) DO UPDATE SET country_name = EXCLUDED.country_name
+        ON CONFLICT (country_name) DO NOTHING
         RETURNING country_id;
         """
         with psycopg2.connect(**self.params) as conn:
             with conn.cursor() as cur:
                 cur.execute(query, (name, float(bbox[0]), float(bbox[1]), float(bbox[2]), float(bbox[3])))
                 res = cur.fetchone()
-                return res[0] if res else 0
+                if res:
+                    return int(res[0])
+                cur.execute("SELECT country_id FROM countries WHERE country_name = %s;", (name,))
+                res = cur.fetchone()
+                return int(res[0]) if res else 0
 
     def add_aeroplane(self, aeroplane: Aeroplane) -> None:
         """Реализация абстрактного метода для добавления одного самолета (не используется для пачек)."""

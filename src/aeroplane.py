@@ -4,7 +4,10 @@ from __future__ import annotations
 class Aeroplane:
     """Класс, представляющий самолет, с поддержкой инкапсуляции и валидации."""
 
-    def __init__(self, callsign: str, origin_country: str, velocity: float, baro_altitude: float) -> None:
+    def __init__(
+        self, callsign: str, origin_country: str, velocity: float | None, baro_altitude: float | None
+    ) -> None:
+        """Создает самолет с валидацией позывного и страны, безопасно обрабатывая None-значения датчиков."""
         if not isinstance(callsign, str) or not callsign.strip():
             raise ValueError("Позывной самолета должен быть непустой строкой")
         if not isinstance(origin_country, str) or not origin_country.strip():
@@ -16,7 +19,7 @@ class Aeroplane:
         self.__baro_altitude = float(baro_altitude) if baro_altitude is not None else 0.0
 
     def __str__(self) -> str:
-        """Вывод информации о самолете."""
+        """Возвращает строковое представление информации о самолете."""
         return (
             f"Рейс: {self.callsign} | Страна: {self.origin_country} | "
             f"Скорость: {self.velocity} м/с | Высота: {self.baro_altitude} м"
@@ -24,29 +27,48 @@ class Aeroplane:
 
     @property
     def callsign(self) -> str:
+        """Возвращает позывной самолета."""
         return self.__callsign
 
     @property
     def origin_country(self) -> str:
+        """Возвращает страну регистрации самолета."""
         return self.__origin_country
 
     @property
     def velocity(self) -> float:
+        """Возвращает скорость самолета в м/с."""
         return self.__velocity
 
     @property
     def baro_altitude(self) -> float:
+        """Возвращает барометрическую высоту самолета в метрах."""
         return self.__baro_altitude
 
-    def __lt__(self, other: Aeroplane) -> bool:
+    def _comparison_key(self) -> tuple:
+        """Возвращает кортеж всех полей для консистентного сравнения и хэширования."""
+        return (self.__baro_altitude, self.__callsign, self.__origin_country, self.__velocity)
+
+    def __lt__(self, other: object) -> bool:
+        """Сравнивает самолеты для сортировки: сначала по высоте, затем по остальным полям."""
         if not isinstance(other, Aeroplane):
             return NotImplemented
-        return self.baro_altitude < other.baro_altitude
+        return self._comparison_key() < other._comparison_key()
 
     def __eq__(self, other: object) -> bool:
+        """Считает самолеты равными только при полном совпадении всех полей."""
         if not isinstance(other, Aeroplane):
             return NotImplemented
-        return self.baro_altitude == other.baro_altitude
+        return (self.__callsign, self.__origin_country, self.__velocity, self.__baro_altitude) == (
+            other.__callsign,
+            other.__origin_country,
+            other.__velocity,
+            other.__baro_altitude,
+        )
+
+    def __hash__(self) -> int:
+        """Возвращает хэш на основе всех полей, согласованный с __eq__."""
+        return hash((self.__callsign, self.__origin_country, self.__velocity, self.__baro_altitude))
 
     def compare_by_velocity(self, other: Aeroplane) -> str:
         """Сравнивает два самолета по скорости полета."""

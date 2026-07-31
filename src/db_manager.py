@@ -9,7 +9,7 @@ class DBManager:
         """Инициализирует менеджер параметров подключения к базе данных."""
         self.params = connection_params
 
-    def _execute_select(self, query: str, params: tuple = None) -> list[dict]:
+    def _execute_select(self, query: str, params: tuple | None = None) -> list[dict]:
         """Внутренний приватный метод для безопасного выполнения SELECT-запросов."""
         with psycopg2.connect(**self.params) as conn:
             with conn.cursor(cursor_factory=DictCursor) as cur:

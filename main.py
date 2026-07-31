@@ -1,4 +1,5 @@
 import sys
+
 from src.aeroplane import Aeroplane
 from src.api import AeroplanesAPI
 from src.config import load_config
@@ -31,8 +32,17 @@ def user_interaction() -> None:
 
     # Список из 11 стран для выполнения критериев оценки
     target_countries = [
-        "Canada", "France", "Germany", "Poland", "Spain",
-        "Italy", "Japan", "United Kingdom", "Brazil", "Australia", "Russia"
+        "Canada",
+        "France",
+        "Germany",
+        "Poland",
+        "Spain",
+        "Italy",
+        "Japan",
+        "United Kingdom",
+        "Brazil",
+        "Australia",
+        "Russia",
     ]
 
     print("\nЖелаете обновить данные в базе данных из живого API?")
@@ -49,18 +59,18 @@ def user_interaction() -> None:
 
         for country in target_countries:
             print(f" -> Запрашиваем воздушное пространство: {country}...")
-            # Используем твой метод для получения boundingbox и затем списка самолетов
-            raw_states = api.get_aeroplanes(country)
+            api_result = api.get_aeroplanes(country)
 
-            if raw_states is None:
-                print(f"    [!] Не удалось получить данные для страны {country} от API. Пропускаем.")
-                # Сохраняем страну хотя бы без самолетов, чтобы выполнить критерий по заполнению таблицы стран
+            if api_result is None:
+                print(f"    [!] Не удалось получить данные для страны {country} от API.")
+                # Сохраняем страну даже без координат, чтобы гарантировать заполнение таблицы стран
                 db_saver.insert_country(country, [0.0, 0.0, 0.0, 0.0])
                 continue
 
-            # Добавляем саму страну в БД и получаем её country_id
-            # Для простоты передаем заглушку координат, так как реальные координаты нужны были только для API
-            country_id = db_saver.insert_country(country, [0.0, 0.0, 0.0, 0.0])
+            raw_states, bbox = api_result
+
+            # Добавляем саму страну в БД с реальными координатами из API и получаем её country_id
+            country_id = db_saver.insert_country(country, bbox)
 
             if not raw_states:
                 print(f"    [i] В небе над {country} сейчас нет активных самолетов.")
@@ -72,13 +82,9 @@ def user_interaction() -> None:
             # Формируем пачку кортежей для быстрой пакетной вставки в базу
             batch_data = []
             for plane in aeroplanes_objects:
-                batch_data.append((
-                    plane.callsign,
-                    plane.origin_country,
-                    plane.velocity,
-                    plane.baro_altitude,
-                    country_id
-                ))
+                batch_data.append(
+                    (plane.callsign, plane.origin_country, plane.velocity, plane.baro_altitude, country_id)
+                )
 
             if batch_data:
                 db_saver.insert_aeroplanes_batch(batch_data)
@@ -113,7 +119,9 @@ def user_interaction() -> None:
                 print("База данных пуста.")
             for i, row in enumerate(results, 1):
                 print(
-                    f"{i}. Рейс: {row['callsign']:<10} | Из: {row['origin_country']:<15} | Скорость: {row['velocity']} м/с | Высота: {row['baro_altitude']} м")
+                    f"{i}. Рейс: {row['callsign']:<10} | Из: {row['origin_country']:<15} | "
+                    f"Скорость: {row['velocity']} м/с | Высота: {row['baro_altitude']} м"
+                )
 
         elif choice == "3":
             avg_speed = db_manager.get_avg_speed()
@@ -121,12 +129,14 @@ def user_interaction() -> None:
 
         elif choice == "4":
             print("\n--- САМОЛЕТЫ, ЛЕТЯЩИЕ БЫСТРЕЕ СРЕДНЕЙ СКОРОСТИ ---")
+            avg_speed = db_manager.get_avg_speed()
             results = db_manager.get_aeroplanes_with_higher_speed()
             if not results:
                 print("Нет данных или самолетов с такой скоростью.")
             for i, row in enumerate(results, 1):
                 print(
-                    f"{i}. Рейс: {row['callsign']:<10} | Скорость: {row['velocity']:<6} м/с (Средняя: {db_manager.get_avg_speed()} м/с)")
+                    f"{i}. Рейс: {row['callsign']:<10} | Скорость: {row['velocity']:<6} м/с (Средняя: {avg_speed} м/с)"
+                )
 
         elif choice == "5":
             keyword = input("\nВведите символы для поиска в позывном (например, ACA или AFL): ").strip()
@@ -139,7 +149,9 @@ def user_interaction() -> None:
                 print("Совпадений в базе данных не найдено.")
             for row in results:
                 print(
-                    f"Рейс: {row['callsign']:<10} | Страна регистрации: {row['origin_country']:<20} | Скорость: {row['velocity']} м/с")
+                    f"Рейс: {row['callsign']:<10} | Страна регистрации: {row['origin_country']:<20} | "
+                    f"Скорость: {row['velocity']} м/с"
+                )
 
         elif choice == "0":
             print("\nПрограмма успешно завершила работу. Спасибо!")

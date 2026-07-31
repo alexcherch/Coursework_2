@@ -38,6 +38,7 @@ class JSONSaver(BaseSaver):
     """Класс для сохранения и управления информацией о самолетах в JSON-файле."""
 
     def __init__(self, file_name: str = "aeroplanes.json") -> None:
+        """Инициализирует путь к JSON-файлу хранилища и создает его при отсутствии."""
         self.file_path = Path(__file__).parent.parent / "data" / file_name
         self.file_path.parent.mkdir(parents=True, exist_ok=True)
         if not self.file_path.exists():
@@ -47,9 +48,12 @@ class JSONSaver(BaseSaver):
         """Внутренний приватный метод для чтения данных из файла."""
         try:
             with open(self.file_path, "r", encoding="utf-8") as file:
-                return json.load(file)
+                data = json.load(file)
         except (json.JSONDecodeError, FileNotFoundError):
             return []
+        if not isinstance(data, list):
+            return []
+        return [item for item in data if isinstance(item, dict)]
 
     def _save_to_file(self, data: list[dict]) -> None:
         """Внутренний приватный метод для записи данных в файл."""
