@@ -40,6 +40,20 @@ def test_aeroplane_comparisons() -> None:
     assert "летит выше, чем" in plane_high.compare_by_altitude(plane_low)
 
 
+def test_aeroplane_equality_and_hash() -> None:
+    """Тест: равенство учитывает все поля, объекты хэшируемы, сравнение консистентно."""
+    plane_a = Aeroplane("FL1", "Russia", 200.0, 5000.0)
+    plane_b = Aeroplane("FL1", "Russia", 200.0, 5000.0)
+    plane_c = Aeroplane("FL1", "Russia", 200.0, 6000.0)
+
+    assert plane_a == plane_b
+    assert plane_a != plane_c
+    assert hash(plane_a) == hash(plane_b)
+    assert {plane_a, plane_b} == {plane_a}
+    assert not (plane_a < plane_b)
+    assert plane_a < plane_c
+
+
 def test_cast_to_object_list() -> None:
     """Тест класс-метода конвертации сырых данных API в объекты."""
     raw_data = [

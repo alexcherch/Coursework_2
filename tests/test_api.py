@@ -43,8 +43,10 @@ def test_get_aeroplanes_success() -> None:
         result = api.get_aeroplanes("Russia")
 
         assert result is not None
-        assert len(result) == 1
-        assert result[0][1].strip() == "AFL123"
+        states, bbox = result
+        assert len(states) == 1
+        assert states[0][1].strip() == "AFL123"
+        assert bbox == ["45.0", "50.0", "-10.0", "-5.0"]
         assert mock_get.call_count == 2
 
 

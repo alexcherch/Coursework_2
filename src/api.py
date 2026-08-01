@@ -7,8 +7,8 @@ class BaseAPI(ABC):
     """Абстрактный базовый класс для работы с API сервисов координат и полетов."""
 
     @abstractmethod
-    def get_aeroplanes(self, country: str) -> list | None:
-        """Получает информацию о самолетах для указанной страны."""
+    def get_aeroplanes(self, country: str) -> tuple[list, list[str]] | None:
+        """Получает список самолетов и координаты boundingbox для указанной страны."""
         pass
 
 
@@ -16,18 +16,19 @@ class AeroplanesAPI(BaseAPI):
     """Класс-коннектор для работы с API OpenStreetMap и OpenSky Network."""
 
     def __init__(self) -> None:
+        """Инициализирует URL-адреса API OpenStreetMap Nominatim и OpenSky Network."""
         self.openstreetmap_url = "https://nominatim.openstreetmap.org/search"
         self.opensky_url = "https://opensky-network.org/api/states/all?"
 
-    def get_aeroplanes(self, country: str) -> list | None:
+    def get_aeroplanes(self, country: str) -> tuple[list, list[str]] | None:
         """Подключается к API, получает координаты страны и список самолетов."""
-        headers_nominatim = {
+        headers_nominatim: dict[str, str] = {
             "User-Agent": "aeroplane-tracking-app/1.0",
         }
-        params_nominatim = {
+        params_nominatim: dict[str, str] = {
             "country": country,
             "format": "json",
-            "limit": 1,
+            "limit": "1",
         }
 
         try:
@@ -41,12 +42,12 @@ class AeroplanesAPI(BaseAPI):
                 print(f"Ошибка: Страна '{country}' не найдена в базе OpenStreetMap.")
                 return None
 
-            geo_coordinates = data[0].get("boundingbox")
+            geo_coordinates: list[str] = data[0].get("boundingbox")
             if not geo_coordinates or len(geo_coordinates) < 4:
                 print(f"Ошибка: Не удалось получить границы координат для страны {country}.")
                 return None
 
-            params_opensky = {
+            params_opensky: dict[str, str] = {
                 "lamin": str(geo_coordinates[0]),
                 "lamax": str(geo_coordinates[1]),
                 "lomin": str(geo_coordinates[2]),
@@ -57,11 +58,12 @@ class AeroplanesAPI(BaseAPI):
             response_opensky.raise_for_status()
             opensky_data = response_opensky.json()
 
-            return opensky_data.get("states", [])
+            states = opensky_data.get("states")
+            return (states, geo_coordinates) if isinstance(states, list) else ([], geo_coordinates)
 
         except requests.exceptions.RequestException as e:
             print(f"Сетевая ошибка при работе с API: {e}")
             return None
-        except (ValueError, KeyError, IndexError) as e:
+        except (ValueError, KeyError, IndexError, TypeError) as e:
             print(f"Ошибка парсинга данных от API: {e}")
             return None

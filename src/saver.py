@@ -6,26 +6,11 @@ from src.aeroplane import Aeroplane
 
 
 class BaseSaver(ABC):
-    """Абстрактный класс, обязывающий реализовать методы работы с хранилищем."""
-
-    @abstractmethod
-    def add_aeroplane(self, aeroplane: Aeroplane) -> None:
-        """Добавляет информацию о самолете в хранилище."""
-        pass
-
-    @abstractmethod
-    def get_aeroplanes_by_criteria(self, criteria: dict) -> list[dict]:
-        """Получает данные из хранилища по указанным критериям."""
-        pass
-
-    @abstractmethod
-    def delete_aeroplane(self, aeroplane: Aeroplane) -> None:
-        """Удаляет информацию о самолете из хранилища."""
-        pass
+    """Базовый контракт хранилища: подключение и очистка данных."""
 
     @abstractmethod
     def connect_to_db(self) -> None:
-        """Заглушка для будущего подключения к базе данных."""
+        """Проверяет подключение к хранилищу данных."""
         pass
 
     @abstractmethod
@@ -34,10 +19,34 @@ class BaseSaver(ABC):
         pass
 
 
-class JSONSaver(BaseSaver):
+class AeroplaneWriter(ABC):
+    """Контракт записи и удаления отдельных самолетов в хранилище."""
+
+    @abstractmethod
+    def add_aeroplane(self, aeroplane: Aeroplane) -> None:
+        """Добавляет информацию о самолете в хранилище."""
+        pass
+
+    @abstractmethod
+    def delete_aeroplane(self, aeroplane: Aeroplane) -> None:
+        """Удаляет информацию о самолете из хранилища."""
+        pass
+
+
+class AeroplaneReader(ABC):
+    """Контракт выборки самолетов из хранилища по критериям."""
+
+    @abstractmethod
+    def get_aeroplanes_by_criteria(self, criteria: dict) -> list[dict]:
+        """Получает данные из хранилища по указанным критериям."""
+        pass
+
+
+class JSONSaver(BaseSaver, AeroplaneWriter, AeroplaneReader):
     """Класс для сохранения и управления информацией о самолетах в JSON-файле."""
 
     def __init__(self, file_name: str = "aeroplanes.json") -> None:
+        """Инициализирует путь к JSON-файлу хранилища и создает его при отсутствии."""
         self.file_path = Path(__file__).parent.parent / "data" / file_name
         self.file_path.parent.mkdir(parents=True, exist_ok=True)
         if not self.file_path.exists():
@@ -47,9 +56,12 @@ class JSONSaver(BaseSaver):
         """Внутренний приватный метод для чтения данных из файла."""
         try:
             with open(self.file_path, "r", encoding="utf-8") as file:
-                return json.load(file)
+                data = json.load(file)
         except (json.JSONDecodeError, FileNotFoundError):
             return []
+        if not isinstance(data, list):
+            return []
+        return [item for item in data if isinstance(item, dict)]
 
     def _save_to_file(self, data: list[dict]) -> None:
         """Внутренний приватный метод для записи данных в файл."""
