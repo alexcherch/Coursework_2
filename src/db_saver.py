@@ -1,10 +1,10 @@
 import psycopg2
 
 from src.aeroplane import Aeroplane
-from src.saver import BaseSaver
+from src.saver import AeroplaneWriter, BaseSaver
 
 
-class DBSaver(BaseSaver):
+class DBSaver(BaseSaver, AeroplaneWriter):
     """Класс для сохранения и управления информацией о странах и самолетах в БД PostgreSQL."""
 
     def __init__(self, connection_params: dict) -> None:
@@ -71,8 +71,35 @@ class DBSaver(BaseSaver):
                 return int(res[0]) if res else 0
 
     def add_aeroplane(self, aeroplane: Aeroplane) -> None:
-        """Реализация абстрактного метода для добавления одного самолета (не используется для пачек)."""
-        raise NotImplementedError("Используйте метод insert_aeroplanes_batch для пакетного сохранения.")
+        """Добавляет один самолет, связывая его со страной воздушного пространства при совпадении названия."""
+        if not isinstance(aeroplane, Aeroplane):
+            raise TypeError("Можно добавлять только объекты класса Aeroplane")
+        country_id = self._get_country_id(aeroplane.origin_country)
+        query = """
+        INSERT INTO aeroplanes (callsign, origin_country, velocity, baro_altitude, country_id)
+        VALUES (%s, %s, %s, %s, %s);
+        """
+        with psycopg2.connect(**self.params) as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    query,
+                    (
+                        aeroplane.callsign,
+                        aeroplane.origin_country,
+                        aeroplane.velocity,
+                        aeroplane.baro_altitude,
+                        country_id,
+                    ),
+                )
+
+    def _get_country_id(self, country_name: str) -> int | None:
+        """Возвращает country_id по названию страны или None, если страна не найдена."""
+        query = "SELECT country_id FROM countries WHERE country_name = %s;"
+        with psycopg2.connect(**self.params) as conn:
+            with conn.cursor() as cur:
+                cur.execute(query, (country_name,))
+                res = cur.fetchone()
+                return int(res[0]) if res else None
 
     def insert_aeroplanes_batch(self, aeroplanes_data: list[tuple]) -> None:
         """Выполняет пакетную вставку списка самолетов для оптимизации скорости работы приложения."""
@@ -83,10 +110,6 @@ class DBSaver(BaseSaver):
         with psycopg2.connect(**self.params) as conn:
             with conn.cursor() as cur:
                 cur.executemany(query, aeroplanes_data)
-
-    def get_aeroplanes_by_criteria(self, criteria: dict) -> list[dict]:
-        """Реализация абстрактного метода фильтрации из базового класса (перенесено в DBManager)."""
-        raise NotImplementedError("Для извлечения аналитических данных используйте класс DBManager.")
 
     def delete_aeroplane(self, aeroplane: Aeroplane) -> None:
         """Удаляет информацию о самолете из базы данных по его позывному."""

@@ -6,26 +6,11 @@ from src.aeroplane import Aeroplane
 
 
 class BaseSaver(ABC):
-    """Абстрактный класс, обязывающий реализовать методы работы с хранилищем."""
-
-    @abstractmethod
-    def add_aeroplane(self, aeroplane: Aeroplane) -> None:
-        """Добавляет информацию о самолете в хранилище."""
-        pass
-
-    @abstractmethod
-    def get_aeroplanes_by_criteria(self, criteria: dict) -> list[dict]:
-        """Получает данные из хранилища по указанным критериям."""
-        pass
-
-    @abstractmethod
-    def delete_aeroplane(self, aeroplane: Aeroplane) -> None:
-        """Удаляет информацию о самолете из хранилища."""
-        pass
+    """Базовый контракт хранилища: подключение и очистка данных."""
 
     @abstractmethod
     def connect_to_db(self) -> None:
-        """Заглушка для будущего подключения к базе данных."""
+        """Проверяет подключение к хранилищу данных."""
         pass
 
     @abstractmethod
@@ -34,7 +19,30 @@ class BaseSaver(ABC):
         pass
 
 
-class JSONSaver(BaseSaver):
+class AeroplaneWriter(ABC):
+    """Контракт записи и удаления отдельных самолетов в хранилище."""
+
+    @abstractmethod
+    def add_aeroplane(self, aeroplane: Aeroplane) -> None:
+        """Добавляет информацию о самолете в хранилище."""
+        pass
+
+    @abstractmethod
+    def delete_aeroplane(self, aeroplane: Aeroplane) -> None:
+        """Удаляет информацию о самолете из хранилища."""
+        pass
+
+
+class AeroplaneReader(ABC):
+    """Контракт выборки самолетов из хранилища по критериям."""
+
+    @abstractmethod
+    def get_aeroplanes_by_criteria(self, criteria: dict) -> list[dict]:
+        """Получает данные из хранилища по указанным критериям."""
+        pass
+
+
+class JSONSaver(BaseSaver, AeroplaneWriter, AeroplaneReader):
     """Класс для сохранения и управления информацией о самолетах в JSON-файле."""
 
     def __init__(self, file_name: str = "aeroplanes.json") -> None:
